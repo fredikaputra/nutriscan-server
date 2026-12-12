@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ScanSourceType {
+  BARCODE
+  SEARCH
+  OCR
+  MANUAL
+}
+
+enum SafetyVerdict {
+  SAFE
+  CAUTION
+  AVOID
+}
+
+model ScannedProduct {
+  id                String      @id @default(cuid()) @db.VarChar
+  barcode           String      @unique @db.VarChar
+  productName       String      @db.VarChar
+  brand             String?     @db.VarChar
+  imageUrl          String?     @db.VarChar
+  nutriScore        String?     @db.VarChar
+  latestHealthScore Int
+  totalScans        Int         @default(1)
+  safeCount         Int         @default(0)
+  cautionCount      Int         @default(0)
+  avoidCount        Int         @default(0)
+  lastScannedAt     DateTime    @default(now())
+  createdAt         DateTime    @default(now())
+  scanEvents        ScanEvent[]
+
+  @@index([totalScans])
+  @@index([latestHealthScore])
+}
+
+model ScanEvent {
+  id                   String         @id @default(cuid()) @db.VarChar
+  productId            String         @db.VarChar
+  product              ScannedProduct @relation(fields: [productId], references: [id])
+  sourceType           ScanSourceType
+  safetyVerdict        SafetyVerdict
+  healthScore          Int
+  flaggedAllergensJson Json           @db.Json
+  flaggedAdditivesJson Json           @db.Json
+  createdAt            DateTime       @default(now())
+
+  @@index([createdAt])
+}
