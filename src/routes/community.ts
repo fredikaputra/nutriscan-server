@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { sendSuccess } from "../lib/http-response";
 import { prisma } from "../lib/prisma";
 import { getCachedJson, setCachedJson } from "../lib/redis";
 
@@ -72,7 +73,7 @@ communityRouter.get("/trending", async (_request, response, next) => {
   try {
     const cached = await getCachedJson<CommunityTrendingResponse>(CACHE_KEY);
     if (cached !== null) {
-      response.json(cached);
+      sendSuccess(response, cached);
       return;
     }
 
@@ -112,7 +113,7 @@ communityRouter.get("/trending", async (_request, response, next) => {
     };
 
     await setCachedJson(CACHE_KEY, result, CACHE_TTL_SECONDS);
-    response.json(result);
+    sendSuccess(response, result);
   } catch (error) {
     next(error);
   }

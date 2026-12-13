@@ -22,7 +22,7 @@ describe("Express app and community trending endpoint", () => {
     const response = await request(app).get("/api/health");
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ status: "ok" });
+    expect(response.body).toEqual({ success: true, data: { status: "ok" } });
   });
 
   it("aggregates trending products and recent flags, then caches the response", async () => {
@@ -61,22 +61,25 @@ describe("Express app and community trending endpoint", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
-      mostScannedProducts: productRows,
-      highestHealthScorePicks: productRows,
-      mostFlaggedProducts: productRows,
-      topFlaggedAllergens: [
-        { name: "Peanuts", count: 2 },
-        { name: "Dairy", count: 1 },
-      ],
-      topFlaggedAdditives: [
-        { name: "E621 / MSG", count: 2 },
-        { name: "E330", count: 1 },
-      ],
+      success: true,
+      data: {
+        mostScannedProducts: productRows,
+        highestHealthScorePicks: productRows,
+        mostFlaggedProducts: productRows,
+        topFlaggedAllergens: [
+          { name: "Peanuts", count: 2 },
+          { name: "Dairy", count: 1 },
+        ],
+        topFlaggedAdditives: [
+          { name: "E621 / MSG", count: 2 },
+          { name: "E330", count: 1 },
+        ],
+      },
     });
     expect(productQuery).toHaveBeenCalledTimes(3);
     expect(cacheWrite).toHaveBeenCalledWith(
       "community:trending",
-      JSON.stringify(response.body),
+      JSON.stringify(response.body.data),
       "EX",
       60,
     );
@@ -102,7 +105,7 @@ describe("Express app and community trending endpoint", () => {
     const response = await request(app).get("/api/community/trending");
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(cachedResponse);
+    expect(response.body).toEqual({ success: true, data: cachedResponse });
     expect(productQuery).not.toHaveBeenCalled();
     expect(eventQuery).not.toHaveBeenCalled();
   });
@@ -117,11 +120,14 @@ describe("Express app and community trending endpoint", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
-      mostScannedProducts: [],
-      highestHealthScorePicks: [],
-      mostFlaggedProducts: [],
-      topFlaggedAllergens: [],
-      topFlaggedAdditives: [],
+      success: true,
+      data: {
+        mostScannedProducts: [],
+        highestHealthScorePicks: [],
+        mostFlaggedProducts: [],
+        topFlaggedAllergens: [],
+        topFlaggedAdditives: [],
+      },
     });
   });
 
@@ -135,7 +141,13 @@ describe("Express app and community trending endpoint", () => {
     const response = await request(app).get("/api/community/trending");
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "Internal server error" });
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: "INTERNAL_SERVER_ERROR",
+        message: "An unexpected server error occurred.",
+      },
+    });
     expect(console.error).toHaveBeenCalledOnce();
   });
 });
