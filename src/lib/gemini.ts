@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
-const analysisSchema = z.object({
+export const nutritionAnalysisSchema = z.object({
   safetyVerdict: z.enum(["SAFE", "CAUTION", "AVOID"]),
   healthScore: z.number().int().min(0).max(100),
   flaggedIngredients: z.array(z.string()),
@@ -23,7 +23,7 @@ export type NutritionAnalysisInput = {
   avoidIngredients: string[];
 };
 
-export type NutritionAnalysis = z.infer<typeof analysisSchema>;
+export type NutritionAnalysis = z.infer<typeof nutritionAnalysisSchema>;
 
 const responseSchema = {
   type: Type.OBJECT,
@@ -110,7 +110,7 @@ export async function analyzeNutrition(input: NutritionAnalysisInput): Promise<N
     throw new Error("Gemini returned invalid JSON.", { cause: error });
   }
 
-  const result = analysisSchema.safeParse(parsed);
+  const result = nutritionAnalysisSchema.safeParse(parsed);
   if (!result.success) {
     throw new Error("Gemini response did not match the nutrition analysis schema.", {
       cause: result.error,
